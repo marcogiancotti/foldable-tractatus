@@ -1,6 +1,6 @@
 /*
   Full security test suite for the encrypted-bundle store, run against a real
-  in-memory libsql database (the same client API Val Town's std/sqlite exposes).
+  in-memory libsql database (the same client API the Turso client exposes).
 */
 
 import { createClient, type Client } from '@libsql/client';

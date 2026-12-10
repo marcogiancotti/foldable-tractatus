@@ -8,8 +8,8 @@
   validation — only conforming encrypted bundles are accepted, and they are
   served as opaque JSON data (never rendered or executable).
 
-  The SQLite client is injected so the same code runs on Val Town
-  (std/sqlite) and under tests (@libsql/client :memory:).
+  The SQLite client is injected so the same code runs on Turso
+  (@libsql/client/web) and under tests (@libsql/client :memory:).
 */
 
 export interface SqliteClient {

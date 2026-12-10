@@ -15,11 +15,11 @@ the Vite preset is auto-detected and its defaults are correct:
 - Output directory: `dist`
 - Node version: see `.nvmrc`
 
-No rewrite/redirect rules are needed — the app is a single page whose entire
+The app needs no rewrite/redirect rules — it is a single page whose entire
 view state lives in the query string, so there are no client-side routes. The
-committed `vercel.json` therefore sets response headers only (`nosniff`, a
-referrer policy, and a short cache on `robots.txt`/`sitemap.xml`); it declares no
-routing.
+committed `vercel.json` sets response headers (`nosniff`, a referrer policy, and
+a short cache on `robots.txt`/`sitemap.xml`); its one rewrite and its cron entry
+belong to the optional backend (section 2).
 
 The author's deployment is <https://foldabletractatus.aethermug.com>.
 
@@ -101,45 +101,64 @@ VERCEL_TOKEN  VERCEL_ORG_ID  VERCEL_PROJECT_ID
 variables keep working. If the project also has a Git integration connected,
 disconnect it, or every commit deploys twice.
 
-To enable cloud sync, set the environment variable `VITE_SYNC_ENDPOINT` to your
-own backend's URL (section 2) and redeploy. It is a **build-time** variable:
+To enable cloud sync, deploy the backend (section 2), set the environment
+variable `VITE_SYNC_ENDPOINT` to its URL and redeploy. It is a **build-time** variable:
 changing it requires a rebuild, not just a restart.
 
-## 2. Backend → Val Town (free plan)
+## 2. Backend → Vercel Functions + Turso (free plans)
 
-The store holds only opaque, client-encrypted ciphertext and needs no secrets
-of its own, so a public val is fine — which is what the free plan gives you.
+The store holds only opaque, client-encrypted ciphertext. It runs as two Vercel
+Functions in the same project as the frontend, so the API is on the app's own
+origin and needs no CORS:
 
-1. Sign in at [val.town](https://www.val.town) and create a val, e.g.
-   `tractatus-notes`.
-2. Add the three files from this repo's `backend/` directory, verbatim:
-   - `core.ts` — plain module (no trigger)
-   - `notes-store.ts` — trigger type **HTTP**
-   - `cleanup-cron.ts` — trigger type **Cron**, daily (e.g. `0 4 * * *`;
-     the free-plan minimum interval is 15 min, so daily is plenty)
-3. Copy the HTTP file's endpoint URL (like
-   `https://<user>-tractatus-notes.web.val.run`) and set it as
-   `VITE_SYNC_ENDPOINT` on your static host — and in a local `.env` for dev.
-4. Verify:
+- `api/bundles.ts` — `POST /api/bundles` and `GET /api/bundles/:id`
+- `api/cleanup.ts` — `GET /api/cleanup`, called once a day by the cron entry in
+  `vercel.json`
+
+The data is in a [Turso](https://turso.tech) database (hosted SQLite).
+
+1. Create a Turso database, e.g. `tractatus-notes`, in the region nearest to
+   the Vercel function region (AWS US East for the default `iad1`). Create a
+   second one for preview deployments, so that tests do not write to production.
+   The schema is created on the first request.
+2. Create an auth token for each database.
+3. Set the environment variables in the Vercel project:
+
+   | Variable | Value | Environments |
+   | --- | --- | --- |
+   | `TURSO_DATABASE_URL` | the database's `libsql://` URL | Production, Preview (one database each) |
+   | `TURSO_AUTH_TOKEN` | the database's token | Production, Preview (one token each) |
+   | `CRON_SECRET` | a random string, 16 characters or more | Production |
+   | `VITE_SYNC_ENDPOINT` | `/api` | Production, Preview |
+
+   Vercel sends `CRON_SECRET` as a bearer token with each cron request, and
+   `api/cleanup.ts` rejects every other caller.
+4. Deploy, then verify:
 
    ```sh
-   curl -X POST <endpoint>/bundles -d '{"iv":"AAAAAAAAAAAAAAAA","data":"AAAA"}'
+   curl -X POST https://<your-domain>/api/bundles -d '{"iv":"AAAAAAAAAAAAAAAA","data":"AAAA"}'
    # → 201 {"id":"..."}
-   curl <endpoint>/bundles/<id>
+   curl https://<your-domain>/api/bundles/<id>
    # → 200 {"iv":"...","data":"..."}
+   curl -i https://<your-domain>/api/cleanup
+   # → 401
    ```
 
-Free-plan fit: val-scoped SQLite (10 MB) holds thousands of 64 KiB-capped
-bundles; the 90-day TTL plus the daily cron keeps it self-cleaning; per-IP
-write rate-limiting (5/hour) guards the write path; 100k runs/day is far above
-expected traffic. Val Town's default permissive CORS is used as-is.
+Free-plan fit: Turso's free plan (5 GB) holds far more 64 KiB-capped bundles
+than the store collects; the 90-day TTL plus the daily cron keeps it
+self-cleaning; per-IP write rate-limiting (5/hour) guards the write path, and
+Vercel overwrites `x-forwarded-for`, so a client cannot fake its address. The
+Vercel Hobby plan runs a cron job at most once a day, within the scheduled hour.
 
-Nothing in `backend/` is Val Town-specific except the two trigger files —
-`core.ts` takes its SQLite client by injection, so porting it to another
-runtime means writing a small adapter, not touching the logic.
+Turso archives a free-plan database after 10 days without activity. The daily
+cleanup queries the database, which keeps it active. If notes links fail and
+the Turso dashboard shows the database as archived, run
+`turso group unarchive default`.
 
-> The author's own deployment lives at `https://tractatus-notes.val.run`. It is
-> not a shared service: run your own val rather than pointing a fork at it.
+Only `backend/vercel.ts`, `backend/turso.ts` and the two files in `api/` are
+specific to Vercel and Turso — `core.ts` takes its SQLite client by injection,
+so porting it to another runtime means writing a small adapter, not touching
+the logic.
 
 ## 3. Analytics → self-hosted Plausible (optional)
 
@@ -198,8 +217,9 @@ npm test           # derivation, matching, URL codec, crypto, backend, smoke
 npm run build      # typecheck + production bundle in dist/
 ```
 
-Optional `.env` (gitignored — copy `.env.example`):
-`VITE_SYNC_ENDPOINT=<your endpoint>`
+`npm run dev` serves the frontend only; it has no `/api` routes. To use sync
+locally, run `vercel dev` in a linked project, with `VITE_SYNC_ENDPOINT=/api`
+in a gitignored `.env` (copy `.env.example`).
 
 The backend tests run the real SQL against an in-memory libsql database, so no
-Val Town account is needed for development.
+Turso account is needed for development.
