@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [{ "source": "/api/bundles/:id", "destination": "/api/bundles?id=:id" }],
+  "crons": [{ "path": "/api/cleanup", "schedule": "0 4 * * *" }],
   "headers": [
     {
       "source": "/(robots.txt|sitemap.xml)",

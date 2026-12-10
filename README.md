@@ -121,11 +121,13 @@ the build.
 | `src/state/` | Reducer store with undo, redo and toasts, plus localStorage persistence |
 | `src/components/` | Reading column, statement rows, peek ranges, control panel, notes, overlays |
 | `src/data/` | The 526-statement Ogden text with its cross-references, the curated term index, and the reading paths |
-| `backend/` | The Val Town val behind encrypted sync, with tests that run against in-memory libsql |
+| `backend/` | The bundle store behind encrypted sync, with tests that run against in-memory libsql |
+| `api/` | The two Vercel Functions that serve the bundle store |
 | `vite/` | Build-only plugins, including the prerender that makes the text crawlable |
 | `docs/` | The functional spec, the analytics catalogue, and the transcripts of the build |
 
-Deployment, to any static host and optionally a Val Town val, is documented in
+Deployment, to any static host and optionally Vercel Functions with a Turso
+database, is documented in
 [`DEPLOY.md`](DEPLOY.md).
 
 ## Privacy

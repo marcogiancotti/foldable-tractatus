@@ -1,5 +1,5 @@
 /*
-  API client for the Val Town bundle store + bundle sanitizing. The endpoint
+  API client for the bundle store + bundle sanitizing. The endpoint
   is configured at build time (VITE_SYNC_ENDPOINT); without it the sync UI
   simply doesn't appear — the app stays fully client-side.
 */

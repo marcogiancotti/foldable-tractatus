@@ -6,6 +6,12 @@ format**: the query string produced by `src/model/urlState.ts` is a published
 format, so a link saved today has to keep opening the same view in every later
 1.x release.
 
+## Unreleased
+
+- The encrypted-sync backend moved from Val Town to Vercel Functions on the
+  app's own origin (`/api/bundles`), with a Turso database. The link format is
+  unchanged.
+
 ## 1.0.0 - 2026-07-30
 
 First tagged release. The reader has been live at

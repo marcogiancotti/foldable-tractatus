@@ -99,8 +99,8 @@ are the ones that most often catch people out.
 - **State changes go through the reducer.** New mutations are actions in
   `src/state/store.tsx` wrapped in `withHistory`, not state mutated elsewhere.
 - **`backend/core.ts` must stay platform-agnostic.** Its SQLite client is
-  injected so the same code runs on Val Town and against in-memory libsql in
-  tests. Keep platform specifics in the thin trigger files.
+  injected so the same code runs on Turso and against in-memory libsql in
+  tests. Keep platform specifics in `backend/vercel.ts` and `backend/turso.ts`.
 - **Accessibility has a test floor.** `src/styles/tokens.contrast.test.ts` reads
   `tokens.css` and re-derives contrast ratios, so a color tweak that drops below
   the floor fails the suite. Fix the color, not the test.

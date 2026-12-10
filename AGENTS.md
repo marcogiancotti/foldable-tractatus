@@ -99,24 +99,26 @@ names silently drops icons like `file_download`). If you add an icon to a
 component, re-run the script — `vite/fonts.test.ts` fails otherwise. The FILL
 axis must stay variable; `reading.css` animates it between 0 and 1.
 
-### Backend — encrypted bundle store (Val Town)
+### Backend — encrypted bundle store (Vercel Functions + Turso)
 
-Lives in `backend/`, deployed as a Val Town val (live at
-`https://tractatus-notes.val.run`). Powers only the opt-in "save notes to a
-link" feature.
+Lives in `backend/`, served by the two Vercel Functions in `api/` on the
+frontend's own origin (`/api/bundles`, `/api/cleanup`). Powers only the opt-in
+"save notes to a link" feature.
 
 - `core.ts` is **platform-agnostic**: the SQLite client is **injected**
-  (`SqliteClient` interface) so the exact same code runs on Val Town's
-  `std/sqlite` in production and `@libsql/client` `:memory:` in tests. Keep
+  (`SqliteClient` interface) so the exact same code runs on Turso
+  (`@libsql/client/web`) in production and `@libsql/client` `:memory:` in tests. Keep
   platform specifics out of `core.ts`.
 - The host only ever sees **opaque ciphertext**. Clients encrypt in the browser
   (`src/lib/sync/crypto.ts`, AES-GCM-256 via WebCrypto) and the decryption key
   travels **only in the URL fragment**, never in a request. Abuse posture:
   22-char random ids, 64 KiB bundle cap, per-IP write rate limit (5/hr), 90-day
-  TTL (lazy-expire on read + `cleanup-cron.ts` daily), strict `{iv, data}`-only
+  TTL (lazy-expire on read + a daily Vercel cron), strict `{iv, data}`-only
   validation.
-- `notes-store.ts` / `cleanup-cron.ts` are the thin Val Town HTTP and Cron
-  triggers wiring `core.ts` to `std/sqlite`.
+- `vercel.ts` maps the `/api` routes to `core.ts` and guards the cleanup route
+  with `CRON_SECRET`; `turso.ts` creates the client. `api/bundles.ts` and
+  `api/cleanup.ts` only wire these together. `vercel.json` holds the rewrite
+  for `/api/bundles/:id` and the cron schedule.
 
 Sync is gated on `VITE_SYNC_ENDPOINT`; unset, the sync UI simply doesn't appear.
 
@@ -141,8 +143,8 @@ as stable test data.
 
 ## Deployment
 
-Frontend → Vercel (auto-detected Vite, output `dist/`); backend → Val Town free
-plan. Full runbook in [`DEPLOY.md`](DEPLOY.md).
+Frontend → Vercel (auto-detected Vite, output `dist/`); backend → Vercel Functions in the
+same project, with a Turso database. Full runbook in [`DEPLOY.md`](DEPLOY.md).
 
 ## Skills
 
