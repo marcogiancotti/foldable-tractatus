@@ -18,7 +18,7 @@ the Vite preset is auto-detected and its defaults are correct:
 The app needs no rewrite/redirect rules — it is a single page whose entire
 view state lives in the query string, so there are no client-side routes. The
 committed `vercel.json` sets response headers (`nosniff`, a referrer policy, and
-a short cache on `robots.txt`/`sitemap.xml`); its one rewrite and its cron entry
+a short cache on `robots.txt`/`sitemap.xml`); its one rewrite and its schedule entry
 belong to the optional backend (section 2).
 
 The author's deployment is <https://foldabletractatus.aethermug.com>.
@@ -112,8 +112,8 @@ Functions in the same project as the frontend, so the API is on the app's own
 origin and needs no CORS:
 
 - `api/bundles.ts` — `POST /api/bundles` and `GET /api/bundles/:id`
-- `api/cleanup.ts` — `GET /api/cleanup`, called once a day by the cron entry in
-  `vercel.json`
+- `api/cleanup.ts` — `GET /api/cleanup`, called once a day by the `cleanup` schedule
+  in `vercel.json`
 
 The data is in a [Turso](https://turso.tech) database (hosted SQLite).
 
@@ -131,7 +131,7 @@ The data is in a [Turso](https://turso.tech) database (hosted SQLite).
    | `CRON_SECRET` | a random string, 16 characters or more | Production |
    | `VITE_SYNC_ENDPOINT` | `/api` | Production, Preview |
 
-   Vercel sends `CRON_SECRET` as a bearer token with each cron request, and
+   Vercel sends `CRON_SECRET` as a bearer token with each scheduled request, and
    `api/cleanup.ts` rejects every other caller.
 4. Deploy, then verify:
 
@@ -145,10 +145,10 @@ The data is in a [Turso](https://turso.tech) database (hosted SQLite).
    ```
 
 Free-plan fit: Turso's free plan (5 GB) holds far more 64 KiB-capped bundles
-than the store collects; the 90-day TTL plus the daily cron keeps it
+than the store collects; the 90-day TTL plus the daily schedule keeps it
 self-cleaning; per-IP write rate-limiting (5/hour) guards the write path, and
-Vercel overwrites `x-forwarded-for`, so a client cannot fake its address. The
-Vercel Hobby plan runs a cron job at most once a day, within the scheduled hour.
+Vercel overwrites `x-forwarded-for`, so a client cannot fake its address. On
+the Vercel Hobby plan, a scheduled run starts within 15 minutes of its time.
 
 Turso archives a free-plan database after 10 days without activity. The daily
 cleanup queries the database, which keeps it active. If notes links fail and
