@@ -4,7 +4,7 @@
   The host only ever sees opaque ciphertext: clients encrypt in the browser
   and the decryption key travels in the link fragment, never in a request.
   Abuse posture: unguessable high-entropy ids, a hard size cap, per-IP write
-  rate-limiting, TTL expiry (lazy on read + a daily cleanup cron), and strict
+  rate-limiting, TTL expiry (lazy on read + a daily cleanup schedule), and strict
   validation — only conforming encrypted bundles are accepted, and they are
   served as opaque JSON data (never rendered or executable).
 

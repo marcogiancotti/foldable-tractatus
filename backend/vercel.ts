@@ -9,7 +9,7 @@
   Public routes (same origin as the app):
     POST /api/bundles      → core POST /bundles
     GET  /api/bundles/:id  → core GET  /bundles/:id
-    GET  /api/cleanup      → daily Vercel cron, Authorization: Bearer CRON_SECRET
+    GET  /api/cleanup      → daily Vercel schedule, Authorization: Bearer CRON_SECRET
 */
 
 import { cleanupExpired, createNotesStore, type SqliteClient, type StoreConfig } from './core.ts';

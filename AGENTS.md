@@ -113,12 +113,12 @@ frontend's own origin (`/api/bundles`, `/api/cleanup`). Powers only the opt-in
   (`src/lib/sync/crypto.ts`, AES-GCM-256 via WebCrypto) and the decryption key
   travels **only in the URL fragment**, never in a request. Abuse posture:
   22-char random ids, 64 KiB bundle cap, per-IP write rate limit (5/hr), 90-day
-  TTL (lazy-expire on read + a daily Vercel cron), strict `{iv, data}`-only
+  TTL (lazy-expire on read + a daily Vercel schedule), strict `{iv, data}`-only
   validation.
 - `vercel.ts` maps the `/api` routes to `core.ts` and guards the cleanup route
   with `CRON_SECRET`; `turso.ts` creates the client. `api/bundles.ts` and
   `api/cleanup.ts` only wire these together. `vercel.json` holds the rewrite
-  for `/api/bundles/:id` and the cron schedule.
+  for `/api/bundles/:id` and the `cleanup` schedule.
 
 Sync is gated on `VITE_SYNC_ENDPOINT`; unset, the sync UI simply doesn't appear.
 
